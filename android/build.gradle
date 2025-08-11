@@ -1,0 +1,34 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.buildDir = "../build"
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+// Fix plugin modules missing namespace (e.g., flutter_bluetooth_serial)
+subprojects { subproj ->
+    subproj.plugins.withId('com.android.library') {
+        def hasNs = false
+        try {
+            hasNs = subproj.android.hasProperty('namespace') && subproj.android.namespace
+        } catch (Throwable ignored) {}
+        if (!hasNs) {
+            def groupStr = (subproj.group ? subproj.group.toString() : 'com.example')
+            def ns = "${groupStr}.${subproj.name.replace('-', '_')}"
+            subproj.android.namespace = ns
+            println "Applied fallback namespace '${ns}' to module '${subproj.path}'"
+        }
+    }
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
